@@ -53,14 +53,15 @@
 
 #root {
   width: 100%;
-  max-width: 1126px;
+  /* max-width: 1126px; */
   margin: 0 auto;
   padding-inline: 20px;
   text-align: center;
-  min-height: 100svh;
+  height: 100svh;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+  overflow: hidden;
 }
 
 body {

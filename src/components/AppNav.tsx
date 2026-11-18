@@ -1,0 +1,56 @@
+import { cn } from "cn";
+import { useIntlayer } from "react-intlayer";
+import {
+  NavigationMenu,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  navigationMenuTriggerStyle,
+} from "@/components/ui/navigation-menu";
+
+export const pages = [
+  { id: "page-1" },
+  { id: "page-2" },
+  { id: "page-3" },
+] as const;
+
+export type PageId = (typeof pages)[number]["id"];
+
+type AppNavProps = {
+  className?: string;
+  page: PageId;
+  onPageChange: (page: PageId) => void;
+};
+
+export function AppNav({className, page, onPageChange }: AppNavProps) {
+  const pageContent = {
+    "page-1": useIntlayer("page-1"),
+    "page-2": useIntlayer("page-2"),
+    "page-3": useIntlayer("page-3"),
+  };
+
+  return (
+    <NavigationMenu className={cn(className)}>
+      <NavigationMenuList>
+        {pages.map((item) => (
+          <NavigationMenuItem key={item.id}>
+            <NavigationMenuLink
+              active={page === item.id}
+              href={`#${item.id}`}
+              className={cn(
+                navigationMenuTriggerStyle(),
+                "data-active:bg-transparent data-active:underline data-active:underline-offset-4 data-active:hover:bg-transparent",
+              )}
+              onClick={(event) => {
+                event.preventDefault();
+                onPageChange(item.id);
+              }}
+            >
+              {pageContent[item.id].title}
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+        ))}
+      </NavigationMenuList>
+    </NavigationMenu>
+  );
+}

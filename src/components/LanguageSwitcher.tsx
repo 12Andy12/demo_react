@@ -18,7 +18,7 @@ export function LanguageSwitcher() {
 
     return (
         <Select value={locale} onValueChange={setLocale}>
-            <SelectTrigger className="w-[180px] bg-muted">
+            <SelectTrigger className="w-[65px] bg-muted">
                 <SelectValue placeholder={tr.select_language} />
             </SelectTrigger>
             <SelectContent>

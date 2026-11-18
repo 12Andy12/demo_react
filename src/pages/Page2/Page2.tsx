@@ -1,0 +1,85 @@
+import { CryptoCard, type Cryptocurrency } from "@/components/CryptoCard";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
+import { useEffect, useState } from "react";
+import { useIntlayer } from "react-intlayer";
+import { useQuery } from "@tanstack/react-query";
+import error404 from "@/assets/error_404.png";
+
+const fetchCryptocurrencies = async (errorText: string) => {
+  const response = await fetch("http://127.0.0.1:8000/api/v1/coin_market_cap/cryptocurrency");
+  if (!response.ok) {
+    throw new Error(`${errorText}: ${response.status}`);
+  }
+  return response.json();
+};
+
+export function Page2() {
+  const tr = useIntlayer("page-2");
+  // const [cryptocurrencies, setCryptocurrencies] = useState<Cryptocurrency[]>([]);
+  const {
+    data: cryptocurrencies = [], // По умолчанию пустой массив, чтобы .map() не падал до загрузки
+    isLoading,
+    isError,
+    error
+  } = useQuery<Cryptocurrency[], Error>({
+    // 1. Уникальный ключ в памяти браузера
+    queryKey: ['cryptocurrencies'],
+    // 2. Функция, которая пойдет в FastAPI, если в кэше пусто
+    queryFn: () => fetchCryptocurrencies(tr.load_error),
+    // 3. Время в миллисекундах, пока курсы валют считаются свежими (например, 1 минута)
+    staleTime: 60 * 1000,
+  });
+  const [currentCryptocurrency, setCurrentCryptocurrency] = useState<Cryptocurrency | null>(null);
+
+  if (isError) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center">
+        <img
+          src={error404}
+          alt="Ошибка 404"
+          className="max-h-96 max-w-md object-contain"
+        />
+      </div>
+    );
+  }
+  return (
+    <main className="flex h-full min-h-0 w-full flex-col gap-4 overflow-hidden">
+      <div className="flex min-h-0 w-full flex-1 items-start">
+        {isLoading ? (
+          <div className="flex h-full w-full max-w-sm items-center justify-center">
+            <Spinner className="size-6" aria-label={String(tr.loading)} />
+          </div>
+        ) : (
+          <ul className="flex h-full min-h-0 w-full max-w-sm flex-col gap-2 overflow-y-auto scrollbar-gutter-stable">
+            {cryptocurrencies.map((cryptocurrency: Cryptocurrency) => {
+              const selected = currentCryptocurrency?.id === cryptocurrency.id;
+
+              return (
+                <li key={cryptocurrency.id} className="pe-3">
+                  <Button
+                    variant="ghost"
+                    aria-pressed={selected}
+                    className={cn(
+                      "w-full justify-start font-normal",
+                      selected && "bg-muted hover:bg-muted",
+                    )}
+                    onClick={() => setCurrentCryptocurrency(cryptocurrency)}
+                  >
+                    {cryptocurrency.name}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div aria-hidden className="w-px shrink-0 self-stretch bg-border" />
+        <CryptoCard
+          cryptocurrency={currentCryptocurrency}
+          className="mx-auto my-auto flex w-full max-w-sm shrink-0"
+        />
+      </div>
+    </main>
+  );
+}

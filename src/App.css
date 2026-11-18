@@ -7,11 +7,21 @@
 
 .app-toolbar {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding: 16px 20px 0;
+  margin-inline: -20px;
+  padding: 12px 20px;
+  background: var(--muted);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
   z-index: 50;
+}
+
+.app-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .counter {
