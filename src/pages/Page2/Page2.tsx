@@ -5,32 +5,38 @@ import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 import { useIntlayer } from "react-intlayer";
 import { useQuery } from "@tanstack/react-query";
+import { apiFetch, ApiError } from "@/lib/queryClient";
 import error404 from "@/assets/error_404.png";
 
-const fetchCryptocurrencies = async (errorText: string) => {
-  const response = await fetch("http://127.0.0.1:8000/api/v1/coin_market_cap/cryptocurrency");
-  if (!response.ok) {
-    throw new Error(`${errorText}: ${response.status}`);
-  }
-  return response.json();
-};
+// const fetchCryptocurrencies = async (errorText: string) => {
+//   const response = await fetch("http://127.0.0.1:8000/api/v1/coin_market_cap/cryptocurrency");
+//   if (!response.ok) {
+//     throw new Error(`${errorText}: ${response.status}`);
+//   }
+//   return response.json();
+// };
 
 export function Page2() {
   const tr = useIntlayer("page-2");
   // const [cryptocurrencies, setCryptocurrencies] = useState<Cryptocurrency[]>([]);
   const {
-    data: cryptocurrencies = [], // По умолчанию пустой массив, чтобы .map() не падал до загрузки
+    data: cryptocurrencies = [],
     isLoading,
     isError,
     error
-  } = useQuery<Cryptocurrency[], Error>({
-    // 1. Уникальный ключ в памяти браузера
+  } = useQuery<Cryptocurrency[]>({
     queryKey: ['cryptocurrencies'],
-    // 2. Функция, которая пойдет в FastAPI, если в кэше пусто
-    queryFn: () => fetchCryptocurrencies(tr.load_error),
-    // 3. Время в миллисекундах, пока курсы валют считаются свежими (например, 1 минута)
+    // Используем apiFetch вместо обычного fetch (укажите путь относительно BASE_URL)
+    queryFn: () => apiFetch<Cryptocurrency[]>('/coin_market_cap/cryptocurrency'),
     staleTime: 60 * 1000,
+    // Не повторять запрос 3 раза при 401 (не авторизован)
+    retry: (failureCount, err) => {
+      if (err instanceof ApiError && err.status === 401) 
+        return false;
+      return failureCount < 2;
+    },
   });
+
   const [currentCryptocurrency, setCurrentCryptocurrency] = useState<Cryptocurrency | null>(null);
 
   if (isError) {

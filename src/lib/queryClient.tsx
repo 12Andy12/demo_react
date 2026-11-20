@@ -35,3 +35,31 @@ export const queryClient = new QueryClient({
         },
     },
 });
+
+const BASE_URL = 'http://localhost:8000/api/v1';
+export class ApiError extends Error {
+    status: number;
+    detail: string;
+
+    constructor(status: number, detail: string) {
+        super(detail); // Это запишет текст в стандартное свойство error.message
+        this.status = status;
+        this.detail = detail;
+        this.name = 'ApiError';
+    }
+}
+
+export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
+        ...options,
+        credentials: 'include', // Обязательно для работы с куками
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        // Выбрасываем объект с кодом статуса и сообщением от FastAPI
+        throw new ApiError(response.status, errorData.detail || 'Ошибка запроса');
+    }
+
+    return response.json();
+}
