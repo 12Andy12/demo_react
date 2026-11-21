@@ -49,7 +49,7 @@ export class ApiError extends Error {
     }
 }
 
-export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+async function apiRequest(endpoint: string, options: RequestInit = {}): Promise<Response> {
     const response = await fetch(`${BASE_URL}${endpoint}`, {
         ...options,
         credentials: 'include', // Обязательно для работы с куками
@@ -58,8 +58,47 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
     if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         // Выбрасываем объект с кодом статуса и сообщением от FastAPI
-        throw new ApiError(response.status, errorData.detail || 'Ошибка запроса');
+        throw new ApiError(response.status, readErrorDetail(errorData, 'Ошибка запроса'));
+    }
+
+    return response;
+}
+
+export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    const response = await apiRequest(endpoint, options);
+
+    // DELETE /user/avatar отвечает 204 без тела
+    if (response.status === 204) {
+        return undefined as T;
     }
 
     return response.json();
+}
+
+export async function apiFetchBlob(endpoint: string, options: RequestInit = {}): Promise<Blob> {
+    const response = await apiRequest(endpoint, options);
+    return response.blob();
+}
+
+function readErrorDetail(data: unknown, fallback: string): string {
+    if (!data || typeof data !== 'object' || !('detail' in data)) {
+        return fallback;
+    }
+    const detail = data.detail;
+    if (typeof detail === 'string' && detail) {
+        return detail;
+    }
+    if (Array.isArray(detail)) {
+        const messages = detail.flatMap((item) => {
+            if (typeof item === 'string' && item) return [item];
+            if (item && typeof item === 'object' && 'msg' in item && typeof item.msg === 'string' && item.msg) {
+                return [item.msg];
+            }
+            return [];
+        });
+        if (messages.length > 0) {
+            return messages.join('. ');
+        }
+    }
+    return fallback;
 }

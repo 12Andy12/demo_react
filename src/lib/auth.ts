@@ -11,6 +11,8 @@ export interface UserResponse {
   login: string;
 }
 
+export type AuthMode = "login" | "register";
+
 // Вспомогательная функция для формирования form-urlencoded
 const toFormUrlEncoded = (data: AuthCredentials) => {
   const formData = new URLSearchParams();

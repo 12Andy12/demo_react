@@ -7,12 +7,24 @@ export interface CoinLogoRecord {
     updatedAt: number; // Timestamp в миллисекундах
 }
 
+export interface AvatarRecord {
+    url: string;
+    blob: Blob;
+    updatedAt: number;
+}
+
 const db = new Dexie('CoinAssetsDB') as Dexie & {
     logos: EntityTable<CoinLogoRecord, 'id'>;
+    avatars: EntityTable<AvatarRecord, 'url'>;
 };
 
 db.version(1).stores({
     logos: 'id, updatedAt',
+});
+
+db.version(2).stores({
+    logos: 'id, updatedAt',
+    avatars: 'url, updatedAt',
 });
 
 export { db };

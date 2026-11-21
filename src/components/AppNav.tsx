@@ -11,10 +11,11 @@ import {
 export const pages = [
   { id: "page-1" },
   { id: "page-2" },
-  { id: "page-3" },
 ] as const;
 
-export type PageId = (typeof pages)[number]["id"];
+export const ACCOUNT_PAGE = "account" as const;
+
+export type PageId = (typeof pages)[number]["id"] | typeof ACCOUNT_PAGE;
 
 type AppNavProps = {
   className?: string;
@@ -26,7 +27,6 @@ export function AppNav({className, page, onPageChange }: AppNavProps) {
   const pageContent = {
     "page-1": useIntlayer("page-1"),
     "page-2": useIntlayer("page-2"),
-    "page-3": useIntlayer("page-3"),
   };
 
   return (

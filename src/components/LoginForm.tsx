@@ -9,10 +9,12 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { cn } from "cn"
-import { useState, useEffect } from "react"
+import { useState } from "react"
 
 export function LoginForm({
     className,
+    mode,
+    onModeChange,
     onLogin,
     onRegister,
     onClearErrors,
@@ -20,24 +22,27 @@ export function LoginForm({
     isLoading,
 }: {
     className?: string
+    mode: "login" | "register"
+    onModeChange: (mode: "login" | "register") => void
     onLogin: (creds: { username: string; password: string }) => void
     onRegister: (creds: { username: string; password: string }) => void
     onClearErrors: () => void
     errorMessage?: string
     isLoading?: boolean
 }) {
-    const [isRegisterMode, setIsRegisterMode] = useState(false)
+    const isRegisterMode = mode === "register"
+    const [seenMode, setSeenMode] = useState(mode)
     const [username, setUsername] = useState("")
     const [password, setPassword] = useState("")
     const [passwordConfirm, setPasswordConfirm] = useState("")
     const [localErrorMessage, setLocalErrorMessage] = useState("")
 
-
-    useEffect(() => {
+    if (mode !== seenMode) {
+        setSeenMode(mode)
         setPasswordConfirm("")
         setLocalErrorMessage("")
         onClearErrors()
-    }, [isRegisterMode])
+    }
     const handleSubmit: React.ComponentProps<"form">["onSubmit"] = (e) => {
         e.preventDefault()
         if (isRegisterMode) {
@@ -132,7 +137,7 @@ export function LoginForm({
                             type="button"
                             variant="ghost"
                             disabled={isLoading}
-                            onClick={() => setIsRegisterMode((prev) => !prev)}
+                            onClick={() => onModeChange(isRegisterMode ? "login" : "register")}
                         >
                             {isRegisterMode ? "Уже есть аккаунт? Войти" : "Нет аккаунта? Регистрация"}
                         </Button>

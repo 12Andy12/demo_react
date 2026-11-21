@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { AppNav, pages, type PageId } from "@/components/AppNav";
+import { ACCOUNT_PAGE, AppNav, pages, type PageId } from "@/components/AppNav";
+import { HeaderAuth } from "@/components/HeaderAuth";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import type { AuthMode } from "@/lib/auth";
+import { AccountPage } from "@/pages/AccountPage/AccountPage";
 import { Page1 } from "@/pages/Page1/Page1";
 import { Page2 } from "@/pages/Page2/Page2";
-import { Page3 } from "@/pages/Page3/Page3";
 import "./App.css";
 
 const PAGE_STORAGE_KEY = "active-page";
@@ -13,26 +15,30 @@ const DEFAULT_PAGE: PageId = "page-1";
 const pageComponents = {
   "page-1": Page1,
   "page-2": Page2,
-  "page-3": Page3,
 } as const;
 
 function isPageId(value: string | null): value is PageId {
-  return pages.some((item) => item.id === value);
+  return value === ACCOUNT_PAGE || pages.some((item) => item.id === value);
 }
 
 function readStoredPage(): PageId {
   const stored = sessionStorage.getItem(PAGE_STORAGE_KEY);
+  if (stored === "page-3") return ACCOUNT_PAGE;
   return isPageId(stored) ? stored : DEFAULT_PAGE;
 }
 
 function App() {
   const [page, setPage] = useState<PageId>(readStoredPage);
+  const [authMode, setAuthMode] = useState<AuthMode>("login");
 
   useEffect(() => {
     sessionStorage.setItem(PAGE_STORAGE_KEY, page);
   }, [page]);
 
-  const Page = pageComponents[page];
+  const openAccount = (mode: AuthMode) => {
+    setAuthMode(mode);
+    setPage(ACCOUNT_PAGE);
+  };
 
   return (
     <>
@@ -41,13 +47,27 @@ function App() {
         <div className="app-toolbar-actions">
           <ThemeToggle />
           <LanguageSwitcher />
+          <HeaderAuth
+            onSignIn={() => openAccount("login")}
+            onSignUp={() => openAccount("register")}
+            onOpenAccount={() => openAccount("login")}
+          />
         </div>
       </header>
       <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-        <Page />
+        {page === ACCOUNT_PAGE ? (
+          <AccountPage mode={authMode} onModeChange={setAuthMode} />
+        ) : (
+          <AppPage page={page} />
+        )}
       </div>
     </>
   );
+}
+
+function AppPage({ page }: { page: Exclude<PageId, typeof ACCOUNT_PAGE> }) {
+  const Page = pageComponents[page];
+  return <Page />;
 }
 
 export default App;
