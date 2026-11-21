@@ -17,7 +17,12 @@ export function LanguageSwitcher() {
     const tr = useIntlayer("language-switcher");
 
     return (
-        <Select value={locale} onValueChange={setLocale}>
+        <Select
+            value={locale}
+            onValueChange={(value) => {
+                if (value === "en" || value === "ru") setLocale(value);
+            }}
+        >
             <SelectTrigger className="w-[65px] bg-muted">
                 <SelectValue placeholder={tr.select_language} />
             </SelectTrigger>

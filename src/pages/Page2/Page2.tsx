@@ -2,7 +2,7 @@ import { CryptoCard, type Cryptocurrency } from "@/components/CryptoCard";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useIntlayer } from "react-intlayer";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch, ApiError } from "@/lib/queryClient";
@@ -23,7 +23,6 @@ export function Page2() {
     data: cryptocurrencies = [],
     isLoading,
     isError,
-    error
   } = useQuery<Cryptocurrency[]>({
     queryKey: ['cryptocurrencies'],
     // Используем apiFetch вместо обычного fetch (укажите путь относительно BASE_URL)

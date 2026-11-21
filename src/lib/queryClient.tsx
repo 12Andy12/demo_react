@@ -11,7 +11,7 @@ export const queryClient = new QueryClient({
             // Время хранения в кэше после unmount - 10 минут
             gcTime: 10 * 60 * 1000,
             // Повторные попытки при ошибке
-            retry: (failureCount, error) => {
+            retry: (failureCount) => {
                 // Не повторять для 4xx ошибок (кроме 408 Request Timeout)
                 // if (error && typeof error === 'object' && 'response' in error) {
                 //     const status = (error as { response?: { status?: number } }).response?.status;
@@ -36,7 +36,7 @@ export const queryClient = new QueryClient({
     },
 });
 
-const BASE_URL = 'http://localhost:8000/api/v1';
+const BASE_URL = '/api/v1';
 export class ApiError extends Error {
     status: number;
     detail: string;

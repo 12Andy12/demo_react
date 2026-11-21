@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-ssr
+.intlayer
+.git
+.vscode
+.idea
+coverage
+.env
+.env.*
+*.local
+*.log
+*.md
