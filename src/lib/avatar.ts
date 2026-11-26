@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import defaultAvatar from '@/assets/default_avatar.png';
 import { db } from './db';
 import { ApiError, apiFetch, apiFetchBlob } from './queryClient';
 
 export const avatarQueryKey = ['avatar'] as const;
 const cachedAvatarQueryKey = ['avatar-cached'] as const;
+const avatarImageQueryKeyRoot = ['avatar-image'] as const;
 
 type CachedAvatar = { url: string; src: string };
 
 let memoryAvatar: CachedAvatar | null | undefined;
+let avatarEpoch = 0;
 
 function avatarImageQueryKey(url: string) {
     return ['avatar-image', url] as const;
@@ -62,19 +64,41 @@ function revokeObjectUrl(url: string) {
     objectUrls.delete(url);
 }
 
-async function rememberAvatar(url: string, blob: Blob) {
+async function rememberAvatar(url: string, blob: Blob, epoch: number) {
+    if (epoch !== avatarEpoch) return;
     const stale = await db.avatars.where('url').notEqual(url).primaryKeys();
+    if (epoch !== avatarEpoch) return;
     if (stale.length > 0) {
         await db.avatars.bulkDelete(stale);
         for (const staleUrl of stale) revokeObjectUrl(String(staleUrl));
     }
+    if (epoch !== avatarEpoch) return;
     await db.avatars.put({ url, blob, updatedAt: Date.now() });
+    if (epoch !== avatarEpoch) {
+        await db.avatars.delete(url);
+        revokeObjectUrl(url);
+    }
 }
 
-async function forgetAvatars() {
+async function forgetAvatars(epoch: number) {
     const urls = await db.avatars.toCollection().primaryKeys();
+    if (epoch !== avatarEpoch) return;
     await db.avatars.clear();
+    if (epoch !== avatarEpoch) return;
     for (const url of urls) revokeObjectUrl(String(url));
+}
+
+export async function clearAvatarCache(queryClient: QueryClient) {
+    const epoch = ++avatarEpoch;
+    memoryAvatar = null;
+    await queryClient.cancelQueries({ queryKey: avatarQueryKey });
+    await queryClient.cancelQueries({ queryKey: cachedAvatarQueryKey });
+    await queryClient.cancelQueries({ queryKey: avatarImageQueryKeyRoot });
+    if (epoch !== avatarEpoch) return;
+    queryClient.removeQueries({ queryKey: avatarQueryKey });
+    queryClient.removeQueries({ queryKey: cachedAvatarQueryKey });
+    queryClient.removeQueries({ queryKey: avatarImageQueryKeyRoot });
+    await forgetAvatars(epoch);
 }
 
 async function downloadAvatar(url: string): Promise<Blob> {
@@ -105,12 +129,13 @@ void readCachedAvatar()
     .catch((error) => console.error(error));
 
 // Ссылка не меняется до новой загрузки, поэтому байты храним по ней.
-async function loadAvatarImage(url: string): Promise<string> {
+async function loadAvatarImage(url: string, epoch: number): Promise<string> {
     const cached = await db.avatars.get(url);
     if (cached?.blob) return objectUrlFor(url, cached.blob);
     const blob = await downloadAvatar(url);
+    if (epoch !== avatarEpoch) return objectUrlFor(url, blob);
     try {
-        await rememberAvatar(url, blob);
+        await rememberAvatar(url, blob, epoch);
     } catch (error) {
         console.error(error);
     }
@@ -123,7 +148,9 @@ export function useCachedAvatar() {
     return useQuery({
         queryKey: cachedAvatarQueryKey,
         queryFn: async () => {
+            const epoch = avatarEpoch;
             const cached = await readCachedAvatar();
+            if (epoch !== avatarEpoch) return null;
             const knownUrl = queryClient.getQueryData<string | null>(avatarQueryKey);
             if (knownUrl === null) {
                 memoryAvatar = null;
@@ -146,11 +173,13 @@ export function useAvatar() {
     return useQuery({
         queryKey: avatarQueryKey,
         queryFn: async () => {
+            const epoch = avatarEpoch;
             const url = await fetchAvatar();
+            if (epoch !== avatarEpoch) return url;
             if (!url) {
                 memoryAvatar = null;
                 queryClient.setQueryData(cachedAvatarQueryKey, null);
-                void forgetAvatars().catch((error) => console.error(error));
+                void forgetAvatars(epoch).catch((error) => console.error(error));
             }
             return url;
         },
@@ -165,7 +194,9 @@ export function useAvatarImage(url: string | null) {
         queryKey: url ? avatarImageQueryKey(url) : ['avatar-image'],
         enabled: url != null,
         queryFn: async () => {
-            const src = await loadAvatarImage(url!);
+            const epoch = avatarEpoch;
+            const src = await loadAvatarImage(url!, epoch);
+            if (epoch !== avatarEpoch) return src;
             memoryAvatar = { url: url!, src };
             queryClient.setQueryData(cachedAvatarQueryKey, memoryAvatar);
             return src;
@@ -195,11 +226,13 @@ export function useUploadAvatar() {
             return result.url;
         },
         onSuccess: async (url, file) => {
+            const epoch = avatarEpoch;
             try {
-                await rememberAvatar(url, file);
+                await rememberAvatar(url, file, epoch);
             } catch (error) {
                 console.error(error);
             }
+            if (epoch !== avatarEpoch) return;
             const src = objectUrlFor(url, file);
             memoryAvatar = { url, src };
             queryClient.setQueryData(cachedAvatarQueryKey, memoryAvatar);
@@ -215,11 +248,12 @@ export function useDeleteAvatar() {
     return useMutation({
         mutationFn: () => apiFetch<void>('/user/avatar', { method: 'DELETE' }),
         onSuccess: () => {
+            const epoch = ++avatarEpoch;
             memoryAvatar = null;
             queryClient.setQueryData(avatarQueryKey, null);
             queryClient.setQueryData(cachedAvatarQueryKey, null);
-            queryClient.removeQueries({ queryKey: ['avatar-image'] });
-            void forgetAvatars().catch((error) => console.error(error));
+            queryClient.removeQueries({ queryKey: avatarImageQueryKeyRoot });
+            void forgetAvatars(epoch).catch((error) => console.error(error));
         },
     });
 }

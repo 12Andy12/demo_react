@@ -11,6 +11,7 @@ import {
 export const pages = [
   { id: "page-1" },
   { id: "page-2" },
+  { id: "chat" },
 ] as const;
 
 export const ACCOUNT_PAGE = "account" as const;
@@ -27,11 +28,12 @@ export function AppNav({className, page, onPageChange }: AppNavProps) {
   const pageContent = {
     "page-1": useIntlayer("page-1"),
     "page-2": useIntlayer("page-2"),
+    chat: useIntlayer("chat"),
   };
 
   return (
-    <NavigationMenu className={cn(className)}>
-      <NavigationMenuList>
+    <NavigationMenu className={cn("max-w-full", className)}>
+      <NavigationMenuList className="flex-wrap justify-start">
         {pages.map((item) => (
           <NavigationMenuItem key={item.id}>
             <NavigationMenuLink

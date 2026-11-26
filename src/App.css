@@ -9,19 +9,41 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-inline: -20px;
-  padding: 12px 20px;
+  margin-inline: -12px;
+  padding: 8px 12px;
   background: var(--muted);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
   z-index: 50;
 }
 
+@media (min-width: 768px) {
+  .app-toolbar {
+    margin-inline: -20px;
+    padding: 12px 20px;
+  }
+}
+
+.app-toolbar-nav {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 767px) {
+  .app-toolbar-nav {
+    flex: 1 0 100%;
+  }
+}
+
 .app-toolbar-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
+  margin-left: auto;
 }
 
 .counter {

@@ -21,7 +21,7 @@ export function AccountPage({
 
     if (user) {
         return (
-            <main className="flex-1">
+            <main className="min-h-0 flex-1 overflow-y-auto py-4">
                 <FieldGroup>
                     <FieldSet>
                         <FieldLegend>Ваш аккаунт</FieldLegend>
@@ -43,7 +43,7 @@ export function AccountPage({
     }
 
     return (
-        <main className="flex-1">
+        <main className="min-h-0 flex-1 overflow-y-auto py-4">
             <LoginForm
                 className="mx-auto my-auto w-full max-w-md rounded-lg border p-4 shadow-md"
                 mode={mode}

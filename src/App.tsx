@@ -5,6 +5,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import type { AuthMode } from "@/lib/auth";
 import { AccountPage } from "@/pages/AccountPage/AccountPage";
+import { ChatPage } from "@/pages/ChatPage/ChatPage";
 import { Page1 } from "@/pages/Page1/Page1";
 import { Page2 } from "@/pages/Page2/Page2";
 import "./App.css";
@@ -15,6 +16,7 @@ const DEFAULT_PAGE: PageId = "page-1";
 const pageComponents = {
   "page-1": Page1,
   "page-2": Page2,
+  chat: ChatPage,
 } as const;
 
 function isPageId(value: string | null): value is PageId {

@@ -40,24 +40,24 @@ export function Page2() {
 
   if (isError) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center">
+      <div className="flex h-full w-full items-center justify-center p-4">
         <img
           src={error404}
           alt="Ошибка 404"
-          className="max-h-96 max-w-md object-contain"
+          className="max-h-96 w-full max-w-md object-contain"
         />
       </div>
     );
   }
   return (
-    <main className="flex h-full min-h-0 w-full flex-col gap-4 overflow-hidden">
-      <div className="flex min-h-0 w-full flex-1 items-start">
+    <main className="flex h-full min-h-0 w-full flex-col overflow-hidden">
+      <div className="flex min-h-0 w-full flex-1 flex-col items-stretch md:flex-row md:items-start">
         {isLoading ? (
           <div className="flex h-full w-full max-w-sm items-center justify-center">
             <Spinner className="size-6" aria-label={String(tr.loading)} />
           </div>
         ) : (
-          <ul className="flex h-full min-h-0 w-full max-w-sm flex-col gap-2 overflow-y-auto scrollbar-gutter-stable">
+          <ul className="flex h-44 min-h-0 w-full max-w-none flex-col gap-2 overflow-y-auto scrollbar-gutter-stable md:h-full md:max-w-sm">
             {cryptocurrencies.map((cryptocurrency: Cryptocurrency) => {
               const selected = currentCryptocurrency?.id === cryptocurrency.id;
 
@@ -79,10 +79,10 @@ export function Page2() {
             })}
           </ul>
         )}
-        <div aria-hidden className="w-px shrink-0 self-stretch bg-border" />
+        <div aria-hidden className="h-px w-full shrink-0 bg-border md:h-auto md:w-px md:self-stretch" />
         <CryptoCard
           cryptocurrency={currentCryptocurrency}
-          className="mx-auto my-auto flex w-full max-w-sm shrink-0"
+          className="mx-auto my-4 flex w-full max-w-sm shrink-0 md:my-auto"
         />
       </div>
     </main>

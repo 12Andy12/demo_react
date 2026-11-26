@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { clearAvatarCache } from './avatar';
 import { apiFetch } from './queryClient';
 
 interface AuthCredentials {
@@ -7,7 +8,7 @@ interface AuthCredentials {
 }
 
 export interface UserResponse {
-  id: number;
+  id: string;
   login: string;
 }
 
@@ -41,9 +42,10 @@ export const useLogin = () => {
         method: 'POST',
         body: toFormUrlEncoded(credentials),
       }),
-    onSuccess: () => {
-      // Браузер сам сохранил куку. Просто обновляем данные юзера
-      queryClient.invalidateQueries({ queryKey: ['user'] });
+    onSuccess: async () => {
+      // Кука уже от нового пользователя, а аватар в кеше ещё от предыдущего.
+      await clearAvatarCache(queryClient);
+      await queryClient.invalidateQueries({ queryKey: ['user'] });
     },
   });
 };
@@ -65,9 +67,9 @@ export const useLogout = () => {
 
   return useMutation({
     mutationFn: () => apiFetch('/user/logout', { method: 'POST' }),
-    onSuccess: () => {
-      // Очищаем кэш пользователя мгновенно
+    onSuccess: async () => {
       queryClient.setQueryData(['user'], null);
+      await clearAvatarCache(queryClient);
     },
   });
 };
