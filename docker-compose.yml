@@ -1,0 +1,23 @@
+# Статика этого проекта. API и файлы сюда не проксируются:
+# их раскладывает gateway в fast_api_test, сеть fast-api создаёт он же.
+#
+# Сначала fast_api_test, затем:
+#   docker compose up -d --build
+#
+# Имя web на сети fast-api — контракт с Caddyfile проекта.
+
+services:
+  web:
+    build: .
+    image: project-web
+    container_name: project_web
+    restart: unless-stopped
+    networks:
+      fast-api:
+        aliases:
+          - web
+
+networks:
+  fast-api:
+    name: fast-api
+    external: true
