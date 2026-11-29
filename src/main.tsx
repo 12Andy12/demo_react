@@ -10,9 +10,11 @@ import { queryClient } from "./lib/queryClient.tsx";
 import { ChatSocketProvider } from "./lib/chatSocket.tsx";
 import { scheduleLogoCleanup } from "./lib/db.ts";
 import { bindVisualViewport } from "./lib/visualViewport.ts";
+import { bindPullToRefresh } from "./lib/pullToRefresh.ts";
 
 scheduleLogoCleanup();
 bindVisualViewport();
+bindPullToRefresh();
 
 createRoot(document.getElementById("root")!).render(
   <IntlayerProvider>

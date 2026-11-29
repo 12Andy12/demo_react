@@ -135,7 +135,10 @@ function ChatDesk({ userId }: { userId: string }) {
           </ul>
         </div>
       </aside>
-      <section className={`min-h-0 min-w-0 flex-1 flex-col md:flex ${threadOpen ? "flex" : "hidden"}`}>
+      <section
+        data-pull-refresh="off"
+        className={`min-h-0 min-w-0 flex-1 flex-col md:flex ${threadOpen ? "flex" : "hidden"}`}
+      >
         {selected ? (
           <Thread
             key={selected.id}

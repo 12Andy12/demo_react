@@ -127,3 +127,33 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+.pull-refresh {
+  position: fixed;
+  top: var(--vv-offset, 0px);
+  left: 0;
+  right: 0;
+  z-index: 80;
+  display: flex;
+  justify-content: center;
+  height: 0;
+  pointer-events: none;
+}
+
+.pull-refresh-mark {
+  width: 14px;
+  height: 14px;
+  margin-top: 10px;
+  border-right: 2px solid var(--text-h);
+  border-bottom: 2px solid var(--text-h);
+  opacity: 0;
+  transform: rotate(45deg);
+}
+
+.pull-refresh.is-pulling .pull-refresh-mark {
+  opacity: 0.9;
+}
+
+.pull-refresh.is-ready .pull-refresh-mark {
+  border-color: var(--accent);
+}
