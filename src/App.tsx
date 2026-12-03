@@ -6,16 +6,18 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import type { AuthMode } from "@/lib/auth";
 import { AccountPage } from "@/pages/AccountPage/AccountPage";
 import { ChatPage } from "@/pages/ChatPage/ChatPage";
+import { EmailConfirmPage } from "@/pages/EmailConfirmPage/EmailConfirmPage";
 import { Page1 } from "@/pages/Page1/Page1";
-import { Page2 } from "@/pages/Page2/Page2";
+import { Coins } from "@/pages/Page2/Page2";
 import "./App.css";
 
 const PAGE_STORAGE_KEY = "active-page";
 const DEFAULT_PAGE: PageId = "page-1";
+const EMAIL_CONFIRM_PATH = "/email/confirm";
 
 const pageComponents = {
   "page-1": Page1,
-  "page-2": Page2,
+  "page-2": Coins,
   chat: ChatPage,
 } as const;
 
@@ -30,6 +32,13 @@ function readStoredPage(): PageId {
 }
 
 function App() {
+  if (window.location.pathname === EMAIL_CONFIRM_PATH) {
+    return <EmailConfirmPage />;
+  }
+  return <Site />;
+}
+
+function Site() {
   const [page, setPage] = useState<PageId>(readStoredPage);
   const [authMode, setAuthMode] = useState<AuthMode>("login");
 

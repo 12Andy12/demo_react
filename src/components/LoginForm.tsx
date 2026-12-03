@@ -25,7 +25,7 @@ export function LoginForm({
     mode: "login" | "register"
     onModeChange: (mode: "login" | "register") => void
     onLogin: (creds: { username: string; password: string }) => void
-    onRegister: (creds: { username: string; password: string }) => void
+    onRegister: (creds: { username: string; password: string; email?: string }) => void
     onClearErrors: () => void
     errorMessage?: string
     isLoading?: boolean
@@ -35,11 +35,13 @@ export function LoginForm({
     const [username, setUsername] = useState("")
     const [password, setPassword] = useState("")
     const [passwordConfirm, setPasswordConfirm] = useState("")
+    const [email, setEmail] = useState("")
     const [localErrorMessage, setLocalErrorMessage] = useState("")
 
     if (mode !== seenMode) {
         setSeenMode(mode)
         setPasswordConfirm("")
+        setEmail("")
         setLocalErrorMessage("")
         onClearErrors()
     }
@@ -50,7 +52,8 @@ export function LoginForm({
                 setLocalErrorMessage("Пароли не совпадают")
                 return
             }
-            onRegister({ username, password })
+            const trimmedEmail = email.trim()
+            onRegister({ username, password, ...(trimmedEmail ? { email: trimmedEmail } : {}) })
         } else {
             onLogin({ username, password })
         }
@@ -66,13 +69,15 @@ export function LoginForm({
                         </FieldLegend>
                         <FieldDescription>
                             {isRegisterMode
-                                ? "Создайте новый аккаунт, указав имя пользователя и пароль"
+                                ? "Создайте новый аккаунт. Поля со звёздочкой обязательны"
                                 : "Введите ваше имя пользователя и пароль для входа в аккаунт"}
                         </FieldDescription>
 
                         <FieldGroup>
                             <Field>
-                                <FieldLabel htmlFor="auth-username">Username</FieldLabel>
+                                <FieldLabel htmlFor="auth-username">
+                                    <FieldName required>Username</FieldName>
+                                </FieldLabel>
                                 <Input
                                     id="auth-username"
                                     placeholder="login"
@@ -84,7 +89,9 @@ export function LoginForm({
                             </Field>
 
                             <Field>
-                                <FieldLabel htmlFor="auth-password">Password</FieldLabel>
+                                <FieldLabel htmlFor="auth-password">
+                                    <FieldName required>Password</FieldName>
+                                </FieldLabel>
                                 <Input
                                     id="auth-password"
                                     type="password"
@@ -96,9 +103,11 @@ export function LoginForm({
                                 />
                             </Field>
 
-                            {
-                                isRegisterMode && <Field>
-                                    <FieldLabel htmlFor="auth-password-confirm">Confirm Password</FieldLabel>
+                            {isRegisterMode && (
+                                <Field>
+                                    <FieldLabel htmlFor="auth-password-confirm">
+                                        <FieldName required>Confirm Password</FieldName>
+                                    </FieldLabel>
                                     <Input
                                         id="auth-password-confirm"
                                         type="password"
@@ -109,7 +118,22 @@ export function LoginForm({
                                         onChange={(e) => { setPasswordConfirm(e.target.value); setLocalErrorMessage("") }}
                                     />
                                 </Field>
-                            }
+                            )}
+                            {isRegisterMode && (
+                                <Field>
+                                    <FieldLabel htmlFor="auth-email">Email</FieldLabel>
+                                    <Input
+                                        id="auth-email"
+                                        type="email"
+                                        inputMode="email"
+                                        autoComplete="email"
+                                        placeholder="name@example.com"
+                                        disabled={isLoading}
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                    />
+                                </Field>
+                            )}
                             {isRegisterMode && localErrorMessage && (
                                 <p role="alert" className="text-sm text-destructive">
                                     {localErrorMessage}
@@ -145,5 +169,16 @@ export function LoginForm({
                 </FieldGroup>
             </form>
         </div>
+    )
+}
+
+function FieldName({ children, required = false }: { children: string; required?: boolean }) {
+    return (
+        <span>
+            {children}
+            {required && (
+                <span className="text-destructive" aria-hidden="true"> *</span>
+            )}
+        </span>
     )
 }

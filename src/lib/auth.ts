@@ -7,18 +7,27 @@ interface AuthCredentials {
   password: string;
 }
 
+interface RegisterCredentials extends AuthCredentials {
+  email?: string;
+}
+
 export interface UserResponse {
   id: string;
   login: string;
+  email: string | null;
+  verification: boolean;
 }
 
 export type AuthMode = "login" | "register";
 
 // Вспомогательная функция для формирования form-urlencoded
-const toFormUrlEncoded = (data: AuthCredentials) => {
+const toFormUrlEncoded = (data: AuthCredentials & { email?: string }) => {
   const formData = new URLSearchParams();
   formData.append('username', data.username);
   formData.append('password', data.password);
+  if (data.email) {
+    formData.append('email', data.email);
+  }
   return formData;
 };
 
@@ -53,11 +62,38 @@ export const useLogin = () => {
 // 3. Регистрация (Create)
 export const useRegister = () => {
   return useMutation({
-    mutationFn: (credentials: AuthCredentials) =>
+    mutationFn: (credentials: RegisterCredentials) =>
       apiFetch<UserResponse>('/user/create', {
         method: 'POST',
         body: toFormUrlEncoded(credentials),
       }),
+  });
+};
+
+export const useVerifyEmail = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => apiFetch<UserResponse>('/user/verify', { method: 'POST' }),
+    onSuccess: (user) => {
+      queryClient.setQueryData(['user'], user);
+    },
+  });
+};
+
+export const useUpdateEmail = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (email: string) =>
+      apiFetch<UserResponse>('/user/me', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() || null }),
+      }),
+    onSuccess: (user) => {
+      queryClient.setQueryData(['user'], user);
+    },
   });
 };
 

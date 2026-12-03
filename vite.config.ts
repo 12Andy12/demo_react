@@ -14,6 +14,8 @@ export default defineConfig({
         target: "http://127.0.0.1:8000",
         changeOrigin: true,
         ws: true,
+        // API собирает ссылку в письме из этих заголовков, а не из своего порта 8000.
+        xfwd: true,
       },
     },
   },

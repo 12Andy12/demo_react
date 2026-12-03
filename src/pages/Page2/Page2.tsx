@@ -1,6 +1,7 @@
 import { CryptoCard, type Cryptocurrency } from "@/components/CryptoCard";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useUser } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { useIntlayer } from "react-intlayer";
@@ -16,8 +17,10 @@ import error404 from "@/assets/error_404.png";
 //   return response.json();
 // };
 
-export function Page2() {
+export function Coins() {
   const tr = useIntlayer("page-2");
+  const { data: user, isLoading: isUserLoading } = useUser();
+  const verified = user?.verification === true;
   // const [cryptocurrencies, setCryptocurrencies] = useState<Cryptocurrency[]>([]);
   const {
     data: cryptocurrencies = [],
@@ -27,16 +30,33 @@ export function Page2() {
     queryKey: ['cryptocurrencies'],
     // Используем apiFetch вместо обычного fetch (укажите путь относительно BASE_URL)
     queryFn: () => apiFetch<Cryptocurrency[]>('/coin_market_cap/cryptocurrency'),
+    enabled: verified,
     staleTime: 60 * 1000,
     // Не повторять запрос 3 раза при 401 (не авторизован)
     retry: (failureCount, err) => {
-      if (err instanceof ApiError && err.status === 401) 
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403))
         return false;
       return failureCount < 2;
     },
   });
 
   const [currentCryptocurrency, setCurrentCryptocurrency] = useState<Cryptocurrency | null>(null);
+
+  if (isUserLoading) {
+    return (
+      <main className="flex h-full w-full items-center justify-center">
+        <Spinner className="size-6" aria-label={String(tr.loading)} />
+      </main>
+    );
+  }
+
+  if (!user) {
+    return <CoinsNotice>{tr.sign_in}</CoinsNotice>;
+  }
+
+  if (!verified) {
+    return <CoinsNotice>{tr.email_not_confirmed}</CoinsNotice>;
+  }
 
   if (isError) {
     return (
@@ -85,6 +105,14 @@ export function Page2() {
           className="mx-auto my-4 flex w-full max-w-sm shrink-0 md:my-auto"
         />
       </div>
+    </main>
+  );
+}
+
+function CoinsNotice({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="flex h-full min-h-0 w-full items-center justify-center p-6">
+      <p className="text-center text-sm text-muted-foreground">{children}</p>
     </main>
   );
 }

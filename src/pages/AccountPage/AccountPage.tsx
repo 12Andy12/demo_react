@@ -2,8 +2,11 @@ import { AccountAvatar } from "@/components/AccountAvatar";
 import { LoginForm } from "@/components/LoginForm";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { useLogin, useLogout, useRegister, useUser, type AuthMode } from "@/lib/auth";
+import { useLogin, useLogout, useRegister, useUpdateEmail, useUser, useVerifyEmail, type AuthMode } from "@/lib/auth";
+import { ApiError } from "@/lib/queryClient";
+import { useEffect, useState } from "react";
 
 export function AccountPage({
     mode,
@@ -28,8 +31,10 @@ export function AccountPage({
                         <AccountAvatar />
                         <FieldGroup>
                             <Field>
-                                <FieldLabel htmlFor="account-login">{user.login}</FieldLabel>
+                                <FieldLabel>Username</FieldLabel>
+                                <p className="text-sm">{user.login}</p>
                             </Field>
+                            <AccountEmailForm email={user.email} verified={user.verification} />
                         </FieldGroup>
                     </FieldSet>
                     <Field orientation="horizontal">
@@ -59,5 +64,111 @@ export function AccountPage({
                 isLoading={loginMutation.isPending || registerMutation.isPending || logoutMutation.isPending}
             />
         </main>
+    );
+}
+
+const VERIFY_COOLDOWN_MS = 60_000;
+
+function AccountEmailForm({ email, verified }: { email: string | null; verified: boolean }) {
+    const updateEmail = useUpdateEmail();
+    const verifyEmail = useVerifyEmail();
+    const [value, setValue] = useState(email ?? "");
+    const [seenEmail, setSeenEmail] = useState(email);
+    const [cooldownUntil, setCooldownUntil] = useState(0);
+    const [now, setNow] = useState(() => Date.now());
+
+    if (email !== seenEmail) {
+        setSeenEmail(email);
+        setValue(email ?? "");
+        setCooldownUntil(0);
+    }
+
+    useEffect(() => {
+        if (cooldownUntil <= Date.now()) return;
+        const timer = window.setInterval(() => {
+            const current = Date.now();
+            setNow(current);
+            if (current >= cooldownUntil) window.clearInterval(timer);
+        }, 250);
+        return () => window.clearInterval(timer);
+    }, [cooldownUntil]);
+
+    const remaining = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
+
+    const unchanged = value.trim() === (email ?? "");
+
+    const handleSubmit: React.ComponentProps<"form">["onSubmit"] = (event) => {
+        event.preventDefault();
+        updateEmail.mutate(value);
+    };
+
+    return (
+        <form onSubmit={handleSubmit}>
+            <FieldGroup>
+                <Field>
+                    <FieldLabel htmlFor="account-email">Email</FieldLabel>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <Input
+                            id="account-email"
+                            type="email"
+                            inputMode="email"
+                            autoComplete="email"
+                            placeholder="name@example.com"
+                            className="max-w-sm"
+                            disabled={updateEmail.isPending}
+                            value={value}
+                            onChange={(event) => {
+                                setValue(event.target.value);
+                                updateEmail.reset();
+                            }}
+                        />
+                        {!verified && (
+                            <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                                <span>Почта не подтверждена,</span>
+                                <Button
+                                    type="button"
+                                    variant="link"
+                                    size="sm"
+                                    className="h-auto px-0"
+                                    disabled={verifyEmail.isPending || remaining > 0}
+                                    onClick={() => {
+                                        verifyEmail.mutate(undefined, {
+                                            onSuccess: () => setCooldownUntil(Date.now() + VERIFY_COOLDOWN_MS),
+                                            onError: (error) => {
+                                                if (error instanceof ApiError && error.status === 429) {
+                                                    setCooldownUntil(Date.now() + VERIFY_COOLDOWN_MS);
+                                                }
+                                            },
+                                        });
+                                    }}
+                                >
+                                    {remaining > 0 ? `через ${remaining} с` : "подтвердить"}
+                                </Button>
+                            </div>
+                        )}
+                    </div>
+                    {verifyEmail.isSuccess && !verified && (
+                        <p className="text-sm text-muted-foreground">
+                            Письмо отправлено. Откройте ссылку из письма.
+                        </p>
+                    )}
+                    {verifyEmail.error && (
+                        <p role="alert" className="text-sm text-destructive">
+                            {verifyEmail.error.message}
+                        </p>
+                    )}
+                    {updateEmail.error && (
+                        <p role="alert" className="text-sm text-destructive">
+                            {updateEmail.error.message}
+                        </p>
+                    )}
+                </Field>
+                <Field orientation="horizontal">
+                    <Button type="submit" disabled={updateEmail.isPending || unchanged}>
+                        {updateEmail.isPending ? "Сохранение..." : "Сохранить"}
+                    </Button>
+                </Field>
+            </FieldGroup>
+        </form>
     );
 }

@@ -4,8 +4,16 @@ const page2Content = {
   key: "page-2",
   content: {
     title: t({
-      en: "Page 2",
-      ru: "Страница 2",
+      en: "Coins",
+      ru: "Монеты",
+    }),
+    sign_in: t({
+      en: "Sign in",
+      ru: "Залогиньтесь",
+    }),
+    email_not_confirmed: t({
+      en: "Email is not confirmed",
+      ru: "Почта не подтверждена",
     }),
     no_selection: t({
       en: "No selection",
