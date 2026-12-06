@@ -1,0 +1,251 @@
+import { useEffect, useState } from "react";
+import { ArrowUpIcon } from "lucide-react";
+import { useIntlayer } from "react-intlayer";
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
+import { Button } from "@/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group";
+import { Message, MessageContent } from "@/components/ui/message";
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "@/components/ui/message-scroller";
+import { Spinner } from "@/components/ui/spinner";
+import { useUser } from "@/lib/auth";
+import { loadThread, readStoredThreadId, storeThreadId, streamTurn, type AssistantStreamEvent } from "@/lib/assistant";
+import { ApiError } from "@/lib/queryClient";
+
+type Turn = {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  tools: string[];
+  citations: string[];
+};
+
+export function AssistantPage() {
+  const tr = useIntlayer("assistant");
+  const { data: user, isLoading } = useUser();
+
+  if (isLoading) {
+    return (
+      <main className="flex flex-1 items-center justify-center">
+        <Spinner />
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="flex flex-1 items-center justify-center text-left">
+        <p>{tr.signIn}</p>
+      </main>
+    );
+  }
+
+  return <AssistantDesk />;
+}
+
+function AssistantDesk() {
+  const tr = useIntlayer("assistant");
+  const [threadId, setThreadId] = useState<string | null>(readStoredThreadId);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [draft, setDraft] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const stored = readStoredThreadId();
+    if (!stored) {
+      return;
+    }
+    let cancelled = false;
+    void loadThread(stored)
+      .then((thread) => {
+        if (cancelled) {
+          return;
+        }
+        setThreadId(thread.id);
+        setTurns(
+          thread.messages
+            .map((item) => ({
+              id: `${item.role}-${item.content.slice(0, 12)}-${item.content.length}`,
+              role: item.role as "user" | "assistant",
+              text: item.content,
+              tools: [],
+              citations: [],
+            })),
+        );
+      })
+      .catch((reason: unknown) => {
+        if (cancelled) {
+          return;
+        }
+        if (reason instanceof ApiError && reason.status === 404) {
+          storeThreadId(null);
+          setThreadId(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const send = (text: string) => {
+    const body = text.trim();
+    if (!body || pending) {
+      return;
+    }
+    const userId = newId();
+    const assistantId = newId();
+    setDraft("");
+    setError(null);
+    setPending(true);
+    setTurns((current) => [
+      ...current,
+      { id: userId, role: "user", text: body, tools: [], citations: [] },
+      { id: assistantId, role: "assistant", text: "", tools: [], citations: [] },
+    ]);
+    void streamTurn(threadId, body, (event) => applyEvent(assistantId, event, setTurns, setThreadId))
+      .catch((reason: unknown) => {
+        const detail = reason instanceof ApiError ? reason.detail : String(tr.unavailable);
+        setError(detail);
+        setTurns((current) => current.filter((item) => item.id !== assistantId || item.text || item.tools.length > 0));
+      })
+      .finally(() => setPending(false));
+  };
+
+  return (
+    <div className="flex min-h-0 w-full flex-1 flex-col text-left">
+      <header className="flex items-center justify-between border-b border-border px-3 py-2">
+        <span className="font-medium">{tr.title}</span>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            storeThreadId(null);
+            setThreadId(null);
+            setTurns([]);
+            setError(null);
+          }}
+        >
+          {tr.newChat}
+        </Button>
+      </header>
+      <MessageScrollerProvider autoScroll>
+        <MessageScroller className="min-h-0 flex-1">
+          <MessageScrollerViewport>
+            <MessageScrollerContent className="mx-auto w-full max-w-3xl px-4 py-4">
+              {turns.length === 0 ? <p className="text-sm text-muted-foreground">{tr.empty}</p> : null}
+              {turns.map((turn) => (
+                <MessageScrollerItem key={turn.id} messageId={turn.id} scrollAnchor={turn.role === "user"}>
+                  <Message align={turn.role === "user" ? "end" : "start"}>
+                    <MessageContent>
+                      {turn.citations.map((citation, index) => (
+                        <p key={`${turn.id}-citation-${index}`} className="text-xs text-muted-foreground">
+                          {tr.citation}: {citation}
+                        </p>
+                      ))}
+                      {turn.text ? (
+                        <Bubble align={turn.role === "user" ? "end" : "start"} variant={turn.role === "user" ? "default" : "muted"}>
+                          <BubbleContent>{turn.text}</BubbleContent>
+                        </Bubble>
+                      ) : pending && turn.role === "assistant" ? (
+                        <Spinner />
+                      ) : null}
+                      {turn.tools.map((name, index) => (
+                        <p key={`${turn.id}-tool-${index}`} className="text-xs text-muted-foreground">
+                          {tr.tool}: {name}
+                        </p>
+                      ))}
+                    </MessageContent>
+                  </Message>
+                </MessageScrollerItem>
+              ))}
+            </MessageScrollerContent>
+          </MessageScrollerViewport>
+          <MessageScrollerButton />
+        </MessageScroller>
+      </MessageScrollerProvider>
+      <form
+        className="mx-auto w-full max-w-3xl p-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          send(draft);
+        }}
+      >
+        <InputGroup>
+          <InputGroupTextarea
+            value={draft}
+            placeholder={String(tr.placeholder)}
+            aria-label={String(tr.placeholder)}
+            rows={2}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                send(draft);
+              }
+            }}
+          />
+          <InputGroupAddon align="block-end">
+            <InputGroupButton
+              type="submit"
+              size="icon-sm"
+              variant="default"
+              className="ml-auto rounded-full"
+              disabled={pending || !draft.trim()}
+              aria-label={String(tr.send)}
+            >
+              <ArrowUpIcon />
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
+        {error ? <p className="pt-2 text-sm text-destructive">{error}</p> : null}
+      </form>
+    </div>
+  );
+}
+
+function applyEvent(
+  assistantId: string,
+  event: AssistantStreamEvent,
+  setTurns: (value: (current: Turn[]) => Turn[]) => void,
+  setThreadId: (threadId: string) => void,
+) {
+  if (event.event === "done") {
+    storeThreadId(event.thread_id);
+    setThreadId(event.thread_id);
+    return;
+  }
+  setTurns((current) =>
+    current.map((item) => {
+      if (item.id !== assistantId) {
+        return item;
+      }
+      if (event.event === "delta") {
+        return { ...item, text: item.text + event.text };
+      }
+      if (event.event === "tool") {
+        return { ...item, tools: [...item.tools, event.name] };
+      }
+      if (event.event === "citation") {
+        return { ...item, citations: [...item.citations, event.text] };
+      }
+      if (event.event === "error") {
+        return { ...item, text: item.text || event.detail };
+      }
+      return item;
+    }),
+  );
+}
+
+function newId(): string {
+  if (typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}

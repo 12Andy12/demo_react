@@ -12,6 +12,7 @@ export const pages = [
   { id: "page-1" },
   { id: "page-2" },
   { id: "chat" },
+  { id: "assistant" },
 ] as const;
 
 export const ACCOUNT_PAGE = "account" as const;
@@ -29,6 +30,7 @@ export function AppNav({className, page, onPageChange }: AppNavProps) {
     "page-1": useIntlayer("page-1"),
     "page-2": useIntlayer("page-2"),
     chat: useIntlayer("chat"),
+    assistant: useIntlayer("assistant"),
   };
 
   return (
