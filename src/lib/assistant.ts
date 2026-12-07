@@ -32,6 +32,26 @@ export function storeThreadId(threadId: string | null): void {
   sessionStorage.removeItem(THREAD_KEY);
 }
 
+export type UploadedDocument = {
+  document_id: string;
+  filename: string;
+  chunks: number;
+};
+
+export async function uploadPdf(file: File): Promise<UploadedDocument> {
+  const body = new FormData();
+  body.append("file", file);
+  const response = await fetch(`${BASE_URL}/assistant/documents`, {
+    method: "POST",
+    credentials: "include",
+    body,
+  });
+  if (!response.ok) {
+    throw new ApiError(response.status, await readDetail(response));
+  }
+  return response.json() as Promise<UploadedDocument>;
+}
+
 export async function loadThread(threadId: string): Promise<AssistantThread> {
   const response = await fetch(`${BASE_URL}/assistant/threads/${threadId}`, { credentials: "include" });
   if (!response.ok) {
