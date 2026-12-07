@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ACCOUNT_PAGE, AppNav, pages, type PageId } from "@/components/AppNav";
+import { CookieNotice } from "@/components/CookieNotice";
 import { HeaderAuth } from "@/components/HeaderAuth";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -35,9 +36,19 @@ function readStoredPage(): PageId {
 
 function App() {
   if (window.location.pathname === EMAIL_CONFIRM_PATH) {
-    return <EmailConfirmPage />;
+    return (
+      <>
+        <EmailConfirmPage />
+        <CookieNotice />
+      </>
+    );
   }
-  return <Site />;
+  return (
+    <>
+      <Site />
+      <CookieNotice />
+    </>
+  );
 }
 
 function Site() {
