@@ -1,35 +1,30 @@
-# React + TypeScript + Vite
+# my-app
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Веб-интерфейс приложения. Клиент обращается к API из `fast_api_test`. Сессия передаётся в cookie. Публикация во внешнюю сеть выполняется граничным прокси из `demo_infrastructure`.
 
-Currently, two official plugins are available:
+Разделы: главная, курсы, переписка между пользователями, ассистент и учётная запись. В учётной записи — вход, регистрация, аватар и список PDF. Ссылка из письма открывает `/email/confirm`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Интерфейс поддерживает английский и русский языки. Язык по умолчанию — английский. Изображения аватара и логотипов хранятся в IndexedDB.
 
-## React Compiler
+## Запуск в Docker
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+Контейнер отдаёт статику. Маршрутизация `/api` и `/files` выполняется `gateway` в compose API. Сеть `fast-api` создаёт тот же compose. Контейнер подключается к ней под именем `web`.
 
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
+Порядок: граничный прокси, мониторинг, API, затем:
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+docker compose up -d --build
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Интерфейс — http://localhost/. Порты контейнера во внешнюю сеть не публикуются.
+
+## Локальная разработка
+
+Требуется API на `127.0.0.1:8000`. Vite проксирует на него `/api`, включая WebSocket чата.
+
+```bash
+bun install
+bun run dev
+```
+
+Интерфейс — http://localhost:5173/. Сборка и проверка типов: `bun run build`. Линтер: `bun run lint`.
