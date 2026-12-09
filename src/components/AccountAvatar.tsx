@@ -11,6 +11,11 @@ function hasFiles(event: DragEvent): boolean {
     return Array.from(event.dataTransfer?.types ?? []).includes("Files");
 }
 
+function overDocumentDrop(event: DragEvent): boolean {
+    const target = event.target;
+    return target instanceof Element && target.closest("[data-file-drop='documents']") !== null;
+}
+
 export function AccountAvatar() {
     const upload = useUploadAvatar();
     const remove = useDeleteAvatar();
@@ -42,17 +47,22 @@ export function AccountAvatar() {
 
         const onDragEnter = (event: DragEvent) => {
             if (!hasFiles(event)) return;
+            if (overDocumentDrop(event)) {
+                depth = 0;
+                setDragging(false);
+                return;
+            }
             event.preventDefault();
             depth += 1;
             setDragging(true);
         };
         const onDragOver = (event: DragEvent) => {
-            if (!hasFiles(event)) return;
+            if (!hasFiles(event) || overDocumentDrop(event)) return;
             event.preventDefault();
             if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
         };
         const onDragLeave = (event: DragEvent) => {
-            if (!hasFiles(event)) return;
+            if (!hasFiles(event) || overDocumentDrop(event)) return;
             depth -= 1;
             if (depth <= 0) {
                 depth = 0;
@@ -61,6 +71,11 @@ export function AccountAvatar() {
         };
         const onDrop = (event: DragEvent) => {
             if (!hasFiles(event)) return;
+            if (overDocumentDrop(event)) {
+                depth = 0;
+                setDragging(false);
+                return;
+            }
             event.preventDefault();
             depth = 0;
             setDragging(false);

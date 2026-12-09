@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpIcon } from "lucide-react";
 import { useIntlayer } from "react-intlayer";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/message-scroller";
 import { Spinner } from "@/components/ui/spinner";
 import { useUser } from "@/lib/auth";
-import { loadThread, readStoredThreadId, storeThreadId, streamTurn, uploadPdf, type AssistantStreamEvent } from "@/lib/assistant";
+import { loadThread, readStoredThreadId, storeThreadId, streamTurn, type AssistantStreamEvent } from "@/lib/assistant";
 import { ApiError } from "@/lib/queryClient";
 
 type Turn = {
@@ -56,8 +56,6 @@ function AssistantDesk() {
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [uploadNote, setUploadNote] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const stored = readStoredThreadId();
@@ -125,29 +123,6 @@ function AssistantDesk() {
       <header className="flex items-center justify-between border-b border-border px-3 py-2">
         <span className="font-medium">{tr.title}</span>
         <div className="flex items-center gap-2">
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/pdf,.pdf"
-            className="hidden"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (!file) {
-                return;
-              }
-              setError(null);
-              void uploadPdf(file)
-                .then((document) => setUploadNote(`${String(tr.uploaded)}: ${document.filename}`))
-                .catch((reason: unknown) => {
-                  setUploadNote(null);
-                  setError(reason instanceof ApiError ? reason.detail : String(tr.unavailable));
-                });
-            }}
-          />
-          <Button type="button" variant="ghost" onClick={() => fileRef.current?.click()}>
-            {tr.upload}
-          </Button>
           <Button
             type="button"
             variant="ghost"
@@ -156,7 +131,6 @@ function AssistantDesk() {
               setThreadId(null);
               setTurns([]);
               setError(null);
-              setUploadNote(null);
             }}
           >
             {tr.newChat}
@@ -167,7 +141,6 @@ function AssistantDesk() {
         <MessageScroller className="min-h-0 flex-1">
           <MessageScrollerViewport>
             <MessageScrollerContent className="mx-auto w-full max-w-3xl px-4 py-4">
-              {uploadNote ? <p className="pb-2 text-xs text-muted-foreground">{uploadNote}</p> : null}
               {turns.length === 0 ? <p className="text-sm text-muted-foreground">{tr.empty}</p> : null}
               {turns.map((turn) => (
                 <MessageScrollerItem key={turn.id} messageId={turn.id} scrollAnchor={turn.role === "user"}>

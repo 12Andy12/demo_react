@@ -1,12 +1,18 @@
+import { useEffect, useState } from "react";
+import { useIntlayer } from "react-intlayer";
 import { AccountAvatar } from "@/components/AccountAvatar";
+import { AccountDocuments } from "@/pages/AccountPage/AccountDocuments";
 import { LoginForm } from "@/components/LoginForm";
 import { Button } from "@/components/ui/button";
-import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useLogin, useLogout, useRegister, useUpdateEmail, useUser, useVerifyEmail, type AuthMode } from "@/lib/auth";
+import { useAvatarDisplay } from "@/lib/avatar";
 import { ApiError } from "@/lib/queryClient";
-import { useEffect, useState } from "react";
+import { cn } from "cn";
+
+type AccountTab = "settings" | "documents";
 
 export function AccountPage({
     mode,
@@ -23,28 +29,7 @@ export function AccountPage({
     if (isLoading) return <Spinner />;
 
     if (user) {
-        return (
-            <main className="min-h-0 flex-1 overflow-y-auto py-4">
-                <FieldGroup>
-                    <FieldSet>
-                        <FieldLegend>Ваш аккаунт</FieldLegend>
-                        <AccountAvatar />
-                        <FieldGroup>
-                            <Field>
-                                <FieldLabel>Username</FieldLabel>
-                                <p className="text-sm">{user.login}</p>
-                            </Field>
-                            <AccountEmailForm email={user.email} verified={user.verification} />
-                        </FieldGroup>
-                    </FieldSet>
-                    <Field orientation="horizontal">
-                        <Button type="button" onClick={() => logoutMutation.mutate()}>
-                            Logout
-                        </Button>
-                    </Field>
-                </FieldGroup>
-            </main>
-        );
+        return <AccountDesk login={user.login} email={user.email} verified={user.verification} onLogout={() => logoutMutation.mutate()} logoutPending={logoutMutation.isPending} />;
     }
 
     return (
@@ -64,6 +49,88 @@ export function AccountPage({
                 isLoading={loginMutation.isPending || registerMutation.isPending || logoutMutation.isPending}
             />
         </main>
+    );
+}
+
+function AccountDesk({
+    login,
+    email,
+    verified,
+    onLogout,
+    logoutPending,
+}: {
+    login: string;
+    email: string | null;
+    verified: boolean;
+    onLogout: () => void;
+    logoutPending: boolean;
+}) {
+    const tr = useIntlayer("account");
+    const { src, onImageError } = useAvatarDisplay();
+    const [tab, setTab] = useState<AccountTab>("settings");
+
+    return (
+        <main className="flex min-h-0 flex-1 flex-col md:flex-row">
+            <aside className="flex shrink-0 flex-col gap-3 border-b p-3 md:w-56 md:border-r md:border-b-0">
+                <div className="flex items-center gap-2">
+                    <img
+                        src={src}
+                        alt=""
+                        draggable={false}
+                        className="size-10 shrink-0 rounded-full border border-border object-cover"
+                        onError={onImageError}
+                    />
+                    <p className="min-w-0 truncate text-sm">{login}</p>
+                </div>
+                <nav className="flex gap-1 md:flex-col">
+                    <TabButton active={tab === "settings"} onClick={() => setTab("settings")}>
+                        {tr.settings}
+                    </TabButton>
+                    <TabButton active={tab === "documents"} onClick={() => setTab("documents")}>
+                        {tr.documents}
+                    </TabButton>
+                </nav>
+                <Button type="button" variant="outline" className="md:mt-auto" disabled={logoutPending} onClick={onLogout}>
+                    {tr.logout}
+                </Button>
+            </aside>
+            {tab === "settings" ? (
+                <section className="min-h-0 flex-1 overflow-y-auto p-4">
+                    <div className="mx-auto flex w-full max-w-lg flex-col gap-6">
+                        <AccountAvatar />
+                        <AccountEmailForm email={email} verified={verified} />
+                    </div>
+                </section>
+            ) : (
+                <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+                    <AccountDocuments />
+                </section>
+            )}
+        </main>
+    );
+}
+
+function TabButton({
+    active,
+    onClick,
+    children,
+}: {
+    active: boolean;
+    onClick: () => void;
+    children: React.ReactNode;
+}) {
+    return (
+        <button
+            type="button"
+            className={cn(
+                "rounded-md px-3 py-2 text-left text-sm",
+                active ? "bg-muted font-medium" : "hover:bg-muted/60",
+            )}
+            aria-current={active ? "page" : undefined}
+            onClick={onClick}
+        >
+            {children}
+        </button>
     );
 }
 
