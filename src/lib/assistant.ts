@@ -18,7 +18,8 @@ export type AssistantStreamEvent =
   | { event: "citation"; document_id: string; text: string }
   | { event: "tool"; name: string }
   | { event: "done"; thread_id: string }
-  | { event: "error"; detail: string };
+  | { event: "error"; detail: string }
+  | { event: "status"; status: "running" | "done" | "error" | "cancelled" };
 
 export function readStoredThreadId(): string | null {
   return sessionStorage.getItem(THREAD_KEY);
@@ -119,6 +120,15 @@ function parseFrame(frame: string): AssistantStreamEvent | null {
   }
   if (name === "error" && typeof record.detail === "string") {
     return { event: "error", detail: record.detail };
+  }
+  if (
+    name === "status" &&
+    (record.status === "running" ||
+      record.status === "done" ||
+      record.status === "error" ||
+      record.status === "cancelled")
+  ) {
+    return { event: "status", status: record.status };
   }
   return null;
 }

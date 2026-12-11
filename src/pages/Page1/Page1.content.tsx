@@ -9,7 +9,7 @@ const page1Content = {
     }),
     lead: t({
       en: "A one-person stand for trying technologies by hand: a site, an API, and an assistant whose model runs on a home PC. The point is to touch more tools, not to grow capacity.",
-      ru: "Учебный стенд одного человека: сайт, API и ассистент, модель которого крутится на домашнем компьютере. Смысл в том, чтобы провести руками больше инструментов, а не наращивать мощности.",
+      ru: "Учебный стенд одного человека: сайт, API и ассистент, модель которого крутится на домашнем ПК. Смысл в том, чтобы провести руками больше инструментов, а не наращивать мощности.",
     }),
     howTitle: t({
       en: "How it is wired",
@@ -56,29 +56,37 @@ const page1Content = {
       ru: "Что ещё пощупать",
     }),
     nextLead: t({
-      en: "These are neighboring tools to put a hand on. Not a plan to rent more machines.",
-      ru: "Это соседние инструменты, которые хочется провести руками. Не план арендовать ещё машины.",
+      en: "Near-term work on the assistant and the test stand. Not a plan to rent more machines.",
+      ru: "Ближайшая работа по ассистенту и стенду. Не план арендовать ещё машины.",
     }),
     next: [
       t({
-        en: "Close the gaps in sign-in: a temporary lock after repeated failures, a captcha, and encrypting the token (JWE). Keycloak can be stood up beside the current auth and compared.",
-        ru: "Закрыть дыры входа: временная блокировка после серии ошибок, капча и шифрование токена (JWE). Keycloak можно поставить рядом со своей авторизацией и сравнить.",
+        en: "Move the assistant turn to real SSE end to end, instead of piping a raw HTTP byte stream through the API.",
+        ru: "Перевести ход ассистента на настоящий SSE по всей цепочке, вместо проброса сырого HTTP byte stream через API.",
       }),
       t({
-        en: "End-to-end tests and idempotent requests. Keep secrets in a proper store instead of a loose .env.",
-        ru: "Сквозные тесты и идемпотентность запросов. Секреты держать в нормальном хранилище, а не россыпью в .env.",
+        en: "Add run status in the orchestrator and a way to cancel a turn that is still running.",
+        ru: "Добавить статус хода в оркестраторе и возможность отменить ещё идущий запрос.",
       }),
       t({
-        en: "Accept text, spreadsheets, and Word files, not only PDF. Replace the assistant's test tools with MCP.",
-        ru: "Принимать текст, таблицы и Word, не только PDF. Тестовые инструменты ассистента заменить на MCP.",
+        en: "Put LiteLLM in front of the models: pick a local vLLM or a ProxyAPI backend from a list of available models.",
+        ru: "Поставить LiteLLM перед моделями: выбирать локальный vLLM или ProxyAPI из списка доступных моделей.",
       }),
       t({
-        en: "Finish background indexing. The queue is already there, but a PDF is still processed inside the upload request.",
-        ru: "Довести фоновую индексацию. Очередь уже есть, но PDF всё ещё считается прямо в запросе загрузки.",
+        en: "Replace the assistant's demo tools with a real MCP server and useful tools, not echo stubs.",
+        ru: "Заменить демо-инструменты ассистента настоящим MCP-сервером и полезными tool'ами, а не заглушками вроде echo.",
       }),
       t({
-        en: "Look at VictoriaMetrics, Vector, and Fluent Bit next to the current monitoring. As separate experiments: Go, Flask, Celery, and Kafka.",
-        ru: "Посмотреть VictoriaMetrics, Vector и Fluent Bit рядом с текущим мониторингом. Отдельными экспериментами — Go, Flask, Celery и Kafka.",
+        en: "Run API tests against a local Postgres instead of in-memory sqlite.",
+        ru: "Гонять тесты API на локальном Postgres, а не на sqlite в памяти.",
+      }),
+      t({
+        en: "Take database backups before deploy and before migrations.",
+        ru: "Делать бэкап базы перед деплоем и перед миграциями.",
+      }),
+      t({
+        en: "Later: image tags by Git SHA once the release flow is clearer. Also still open: auth hardening, e2e tests, idempotency, secret storage, and background PDF indexing.",
+        ru: "Позже: теги образов по Git SHA, когда станет понятнее схема релизов. Отдельно остаются: дыры входа, e2e, идемпотентность, хранение секретов и фоновая индексация PDF.",
       }),
     ],
   },
