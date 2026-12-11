@@ -19,7 +19,7 @@ export type AssistantStreamEvent =
   | { event: "tool"; name: string }
   | { event: "done"; thread_id: string }
   | { event: "error"; detail: string }
-  | { event: "status"; status: "running" | "done" | "error" | "cancelled" };
+  | { event: "status"; status: "running" | "done" | "error" | "cancelled"; turn_id?: string };
 
 export function readStoredThreadId(): string | null {
   return sessionStorage.getItem(THREAD_KEY);
@@ -42,16 +42,32 @@ export async function loadThread(threadId: string): Promise<AssistantThread> {
   return response.json() as Promise<AssistantThread>;
 }
 
+export async function cancelTurn(turnId: string): Promise<boolean> {
+  const response = await fetch(`${BASE_URL}/assistant/turns/${turnId}/cancel`, {
+    method: "POST",
+    credentials: "include",
+  });
+  if (response.status === 404) {
+    return false;
+  }
+  if (!response.ok) {
+    throw new ApiError(response.status, await readDetail(response));
+  }
+  return true;
+}
+
 export async function streamTurn(
   threadId: string | null,
   text: string,
   onEvent: (event: AssistantStreamEvent) => void,
+  signal?: AbortSignal,
 ): Promise<void> {
   const response = await fetch(`${BASE_URL}/assistant/turns`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
     body: JSON.stringify({ thread_id: threadId, text }),
+    signal,
   });
   if (!response.ok) {
     throw new ApiError(response.status, await readDetail(response));
@@ -128,7 +144,11 @@ function parseFrame(frame: string): AssistantStreamEvent | null {
       record.status === "error" ||
       record.status === "cancelled")
   ) {
-    return { event: "status", status: record.status };
+    return {
+      event: "status",
+      status: record.status,
+      turn_id: typeof record.turn_id === "string" ? record.turn_id : undefined,
+    };
   }
   return null;
 }

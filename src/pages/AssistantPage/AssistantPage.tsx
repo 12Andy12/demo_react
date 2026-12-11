@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ArrowUpIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpIcon, SquareIcon } from "lucide-react";
 import { useIntlayer } from "react-intlayer";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,14 @@ import {
 } from "@/components/ui/message-scroller";
 import { Spinner } from "@/components/ui/spinner";
 import { useUser } from "@/lib/auth";
-import { loadThread, readStoredThreadId, storeThreadId, streamTurn, type AssistantStreamEvent } from "@/lib/assistant";
+import {
+  cancelTurn,
+  loadThread,
+  readStoredThreadId,
+  storeThreadId,
+  streamTurn,
+  type AssistantStreamEvent,
+} from "@/lib/assistant";
 import { ApiError } from "@/lib/queryClient";
 
 type Turn = {
@@ -24,6 +31,7 @@ type Turn = {
   text: string;
   tools: string[];
   citations: string[];
+  cancelled: boolean;
 };
 
 export function AssistantPage() {
@@ -56,6 +64,17 @@ function AssistantDesk() {
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const turnIdRef = useRef<string | null>(null);
+  const generation = useRef(0);
+  const stoppedRef = useRef(false);
+  const settledRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     const stored = readStoredThreadId();
@@ -77,6 +96,7 @@ function AssistantDesk() {
               text: item.content,
               tools: [],
               citations: [],
+              cancelled: false,
             })),
         );
       })
@@ -94,28 +114,100 @@ function AssistantDesk() {
     };
   }, []);
 
+  const stop = () => {
+    const ticket = generation.current;
+    stoppedRef.current = true;
+    const id = turnIdRef.current;
+    const active = abortRef.current;
+    void (async () => {
+      if (id) {
+        try {
+          const stopped = await cancelTurn(id);
+          if (ticket !== generation.current) {
+            return;
+          }
+          if (!stopped) {
+            stoppedRef.current = false;
+            return;
+          }
+        } catch {
+          if (ticket !== generation.current) {
+            return;
+          }
+        }
+      }
+      if (ticket !== generation.current) {
+        return;
+      }
+      active?.abort();
+    })();
+  };
+
   const send = (text: string) => {
     const body = text.trim();
     if (!body || pending) {
       return;
     }
+    const ticket = generation.current + 1;
+    generation.current = ticket;
     const userId = newId();
     const assistantId = newId();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    turnIdRef.current = null;
+    stoppedRef.current = false;
+    settledRef.current = false;
     setDraft("");
     setError(null);
     setPending(true);
     setTurns((current) => [
       ...current,
-      { id: userId, role: "user", text: body, tools: [], citations: [] },
-      { id: assistantId, role: "assistant", text: "", tools: [], citations: [] },
+      { id: userId, role: "user", text: body, tools: [], citations: [], cancelled: false },
+      { id: assistantId, role: "assistant", text: "", tools: [], citations: [], cancelled: false },
     ]);
-    void streamTurn(threadId, body, (event) => applyEvent(assistantId, event, setTurns, setThreadId))
+    void streamTurn(
+      threadId,
+      body,
+      (event) => {
+        if (event.event === "status" && event.status === "running" && event.turn_id) {
+          turnIdRef.current = event.turn_id;
+        }
+        if (
+          event.event === "done" ||
+          event.event === "error" ||
+          (event.event === "status" && event.status !== "running")
+        ) {
+          settledRef.current = true;
+        }
+        applyEvent(assistantId, event, setTurns, setThreadId);
+      },
+      controller.signal,
+    )
       .catch((reason: unknown) => {
+        if (ticket !== generation.current) {
+          return;
+        }
+        if (stoppedRef.current && !settledRef.current) {
+          setTurns((current) =>
+            current.map((item) => (item.id === assistantId ? { ...item, cancelled: true } : item)),
+          );
+          return;
+        }
+        if (isAbort(reason)) {
+          return;
+        }
         const detail = reason instanceof ApiError ? reason.detail : String(tr.unavailable);
         setError(detail);
         setTurns((current) => current.filter((item) => item.id !== assistantId || item.text || item.tools.length > 0));
       })
-      .finally(() => setPending(false));
+      .finally(() => {
+        if (ticket !== generation.current) {
+          return;
+        }
+        setPending(false);
+        abortRef.current = null;
+        turnIdRef.current = null;
+      });
   };
 
   return (
@@ -155,9 +247,10 @@ function AssistantDesk() {
                         <Bubble align={turn.role === "user" ? "end" : "start"} variant={turn.role === "user" ? "default" : "muted"}>
                           <BubbleContent>{turn.text}</BubbleContent>
                         </Bubble>
-                      ) : pending && turn.role === "assistant" ? (
+                      ) : pending && turn.role === "assistant" && !turn.cancelled ? (
                         <Spinner />
                       ) : null}
+                      {turn.cancelled ? <p className="text-xs text-muted-foreground">{tr.stopped}</p> : null}
                       {turn.tools.map((name, index) => (
                         <p key={`${turn.id}-tool-${index}`} className="text-xs text-muted-foreground">
                           {tr.tool}: {name}
@@ -194,16 +287,29 @@ function AssistantDesk() {
             }}
           />
           <InputGroupAddon align="block-end">
-            <InputGroupButton
-              type="submit"
-              size="icon-sm"
-              variant="default"
-              className="ml-auto rounded-full"
-              disabled={pending || !draft.trim()}
-              aria-label={String(tr.send)}
-            >
-              <ArrowUpIcon />
-            </InputGroupButton>
+            {pending ? (
+              <InputGroupButton
+                type="button"
+                size="icon-sm"
+                variant="default"
+                className="ml-auto rounded-full"
+                onClick={stop}
+                aria-label={String(tr.stop)}
+              >
+                <SquareIcon />
+              </InputGroupButton>
+            ) : (
+              <InputGroupButton
+                type="submit"
+                size="icon-sm"
+                variant="default"
+                className="ml-auto rounded-full"
+                disabled={!draft.trim()}
+                aria-label={String(tr.send)}
+              >
+                <ArrowUpIcon />
+              </InputGroupButton>
+            )}
           </InputGroupAddon>
         </InputGroup>
         {error ? <p className="pt-2 text-sm text-destructive">{error}</p> : null}
@@ -240,9 +346,16 @@ function applyEvent(
       if (event.event === "error") {
         return { ...item, text: item.text || event.detail };
       }
+      if (event.event === "status" && event.status === "cancelled") {
+        return { ...item, cancelled: true };
+      }
       return item;
     }),
   );
+}
+
+function isAbort(reason: unknown): boolean {
+  return reason instanceof DOMException && reason.name === "AbortError";
 }
 
 function newId(): string {

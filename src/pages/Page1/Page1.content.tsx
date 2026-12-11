@@ -43,8 +43,8 @@ const page1Content = {
         ru: "Чат между пользователями.",
       }),
       t({
-        en: "The assistant streams its reply and keeps the thread. PDFs are uploaded, listed, and downloaded from the account. Answers use fragments of those files.",
-        ru: "Ассистент отвечает потоком и помнит тред. PDF загружаются, лежат списком в аккаунте и скачиваются оттуда. Ответ опирается на фрагменты этих файлов.",
+        en: "The assistant streams its reply, shows whether the turn is running, and can stop a turn that is still going. It keeps the thread. PDFs are uploaded, listed, and downloaded from the account. Answers use fragments of those files.",
+        ru: "Ассистент отвечает потоком, показывает статус хода и может остановить ещё идущий ответ. Тред помнит. PDF загружаются, лежат списком в аккаунте и скачиваются оттуда. Ответ опирается на фрагменты этих файлов.",
       }),
       t({
         en: "Docker and deploy. Prometheus, Grafana, and Loki. Ansible was used to set up the network path to the home PC.",
@@ -63,10 +63,6 @@ const page1Content = {
       t({
         en: "Move the assistant turn to real SSE end to end, instead of piping a raw HTTP byte stream through the API.",
         ru: "Перевести ход ассистента на настоящий SSE по всей цепочке, вместо проброса сырого HTTP byte stream через API.",
-      }),
-      t({
-        en: "Add run status in the orchestrator and a way to cancel a turn that is still running.",
-        ru: "Добавить статус хода в оркестраторе и возможность отменить ещё идущий запрос.",
       }),
       t({
         en: "Put LiteLLM in front of the models: pick a local vLLM or a ProxyAPI backend from a list of available models.",

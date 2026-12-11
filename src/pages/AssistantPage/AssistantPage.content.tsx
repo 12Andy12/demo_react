@@ -19,6 +19,14 @@ const assistantContent = {
       en: "Send",
       ru: "Отправить",
     }),
+    stop: t({
+      en: "Stop",
+      ru: "Остановить",
+    }),
+    stopped: t({
+      en: "Stopped",
+      ru: "Остановлено",
+    }),
     newChat: t({
       en: "New chat",
       ru: "Новый диалог",
