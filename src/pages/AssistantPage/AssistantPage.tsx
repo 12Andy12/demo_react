@@ -3,6 +3,7 @@ import { ArrowUpIcon, SquareIcon } from "lucide-react";
 import { useIntlayer } from "react-intlayer";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group";
 import { Message, MessageContent } from "@/components/ui/message";
 import {
@@ -17,10 +18,14 @@ import { Spinner } from "@/components/ui/spinner";
 import { useUser } from "@/lib/auth";
 import {
   cancelTurn,
+  loadModels,
   loadThread,
+  readStoredModelId,
   readStoredThreadId,
+  storeModelId,
   storeThreadId,
   streamTurn,
+  type AssistantModel,
   type AssistantStreamEvent,
 } from "@/lib/assistant";
 import { ApiError } from "@/lib/queryClient";
@@ -60,6 +65,8 @@ export function AssistantPage() {
 function AssistantDesk() {
   const tr = useIntlayer("assistant");
   const [threadId, setThreadId] = useState<string | null>(readStoredThreadId);
+  const [models, setModels] = useState<AssistantModel[]>([]);
+  const [modelId, setModelId] = useState<string | null>(readStoredModelId);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
@@ -73,6 +80,30 @@ function AssistantDesk() {
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadModels()
+      .then((list) => {
+        if (cancelled) {
+          return;
+        }
+        setModels(list.models);
+        const stored = readStoredModelId();
+        const known = new Set(list.models.map((item) => item.id));
+        const chosen = stored && known.has(stored) ? stored : list.default;
+        setModelId(chosen);
+        storeModelId(chosen);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setModelId(readStoredModelId());
+        }
+      });
+    return () => {
+      cancelled = true;
     };
   }, []);
 
@@ -182,6 +213,7 @@ function AssistantDesk() {
         applyEvent(assistantId, event, setTurns, setThreadId);
       },
       controller.signal,
+      modelId,
     )
       .catch((reason: unknown) => {
         if (ticket !== generation.current) {
@@ -215,6 +247,29 @@ function AssistantDesk() {
       <header className="flex items-center justify-between border-b border-border px-3 py-2">
         <span className="font-medium">{tr.title}</span>
         <div className="flex items-center gap-2">
+          {models.length > 0 && modelId ? (
+            <Select
+              value={modelId}
+              onValueChange={(value) => {
+                if (typeof value !== "string" || !models.some((item) => item.id === value)) {
+                  return;
+                }
+                setModelId(value);
+                storeModelId(value);
+              }}
+            >
+              <SelectTrigger aria-label={String(tr.model)} className="max-w-48 bg-muted">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {models.map((item) => (
+                  <SelectItem key={item.id} value={item.id}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
           <Button
             type="button"
             variant="ghost"

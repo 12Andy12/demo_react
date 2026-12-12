@@ -25,8 +25,8 @@ const page1Content = {
         ru: "Записи лежат в Postgres. Redis — кэш, MinIO хранит файлы вроде аватара. Почта и фоновые сообщения идут через RabbitMQ.",
       }),
       t({
-        en: "People chat in their own conversations over a WebSocket. The assistant is a separate path: a LangGraph orchestrator, Qwen served by vLLM on the home PC, and embeddings on that PC's CPU. A PDF is split into fragments and searched among that user's own files.",
-        ru: "Люди переписываются в своих диалогах по WebSocket. Ассистент — отдельный контур: оркестратор на LangGraph, Qwen через vLLM на домашнем ПК и эмбеддинги на процессоре того же ПК. PDF режется на фрагменты и ищется среди файлов этого пользователя.",
+        en: "People chat in their own conversations over a WebSocket. The assistant is a separate path: a LangGraph orchestrator, LiteLLM in front of Qwen on vLLM and ProxyAPI models, and embeddings on that PC's CPU. A PDF is split into fragments and searched among that user's own files.",
+        ru: "Люди переписываются в своих диалогах по WebSocket. Ассистент — отдельный контур: оркестратор на LangGraph, LiteLLM перед Qwen на vLLM и моделями ProxyAPI, эмбеддинги на процессоре того же ПК. PDF режется на фрагменты и ищется среди файлов этого пользователя.",
       }),
     ],
     doneTitle: t({
@@ -47,6 +47,10 @@ const page1Content = {
         ru: "Ассистент отвечает потоком, показывает статус хода и может остановить ещё идущий ответ. Тред помнит. PDF загружаются, лежат списком в аккаунте и скачиваются оттуда. Ответ опирается на фрагменты этих файлов.",
       }),
       t({
+        en: "The assistant picks a model from a list. LiteLLM sits in front: local vLLM or a ProxyAPI model, one OpenAI-compatible URL.",
+        ru: "Ассистент выбирает модель из списка. Перед ними стоит LiteLLM: локальный vLLM или модель ProxyAPI, один OpenAI-совместимый адрес.",
+      }),
+      t({
         en: "Docker and deploy. Prometheus, Grafana, and Loki. Ansible was used to set up the network path to the home PC.",
         ru: "Docker и деплой. Prometheus, Grafana и Loki. Ansible уже использовался, чтобы настроить сеть до домашнего ПК.",
       }),
@@ -63,10 +67,6 @@ const page1Content = {
       t({
         en: "Move the assistant turn to real SSE end to end, instead of piping a raw HTTP byte stream through the API.",
         ru: "Перевести ход ассистента на настоящий SSE по всей цепочке, вместо проброса сырого HTTP byte stream через API.",
-      }),
-      t({
-        en: "Put LiteLLM in front of the models: pick a local vLLM or a ProxyAPI backend from a list of available models.",
-        ru: "Поставить LiteLLM перед моделями: выбирать локальный vLLM или ProxyAPI из списка доступных моделей.",
       }),
       t({
         en: "Replace the assistant's demo tools with a real MCP server and useful tools, not echo stubs.",

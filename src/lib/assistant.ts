@@ -2,6 +2,17 @@ import { ApiError } from "@/lib/queryClient";
 
 const BASE_URL = "/api/v1";
 const THREAD_KEY = "assistant-thread-id";
+const MODEL_KEY = "assistant-model-id";
+
+export type AssistantModel = {
+  id: string;
+  label: string;
+};
+
+export type AssistantModelList = {
+  default: string;
+  models: AssistantModel[];
+};
 
 export type AssistantMessage = {
   role: string;
@@ -33,6 +44,27 @@ export function storeThreadId(threadId: string | null): void {
   sessionStorage.removeItem(THREAD_KEY);
 }
 
+export function readStoredModelId(): string | null {
+  return sessionStorage.getItem(MODEL_KEY);
+}
+
+export function storeModelId(modelId: string | null): void {
+  if (modelId) {
+    sessionStorage.setItem(MODEL_KEY, modelId);
+    return;
+  }
+  sessionStorage.removeItem(MODEL_KEY);
+}
+
+export async function loadModels(): Promise<AssistantModelList> {
+  const response = await fetch(`${BASE_URL}/assistant/models`, { credentials: "include" });
+  if (!response.ok) {
+    const detail = await readDetail(response);
+    throw new ApiError(response.status, detail);
+  }
+  return response.json() as Promise<AssistantModelList>;
+}
+
 export async function loadThread(threadId: string): Promise<AssistantThread> {
   const response = await fetch(`${BASE_URL}/assistant/threads/${threadId}`, { credentials: "include" });
   if (!response.ok) {
@@ -61,12 +93,17 @@ export async function streamTurn(
   text: string,
   onEvent: (event: AssistantStreamEvent) => void,
   signal?: AbortSignal,
+  model?: string | null,
 ): Promise<void> {
+  const payload: { thread_id: string | null; text: string; model?: string } = { thread_id: threadId, text };
+  if (model) {
+    payload.model = model;
+  }
   const response = await fetch(`${BASE_URL}/assistant/turns`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-    body: JSON.stringify({ thread_id: threadId, text }),
+    body: JSON.stringify(payload),
     signal,
   });
   if (!response.ok) {

@@ -31,6 +31,10 @@ const assistantContent = {
       en: "New chat",
       ru: "Новый диалог",
     }),
+    model: t({
+      en: "Model",
+      ru: "Модель",
+    }),
     empty: t({
       en: "Ask something. The reply streams as the model writes it.",
       ru: "Спросите что-нибудь. Ответ появляется по мере генерации.",
