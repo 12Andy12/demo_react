@@ -39,6 +39,10 @@ const assistantContent = {
       en: "Ask something. The reply streams as the model writes it.",
       ru: "Спросите что-нибудь. Ответ появляется по мере генерации.",
     }),
+    reasoning: t({
+      en: "Thoughts",
+      ru: "Рассуждение",
+    }),
     tool: t({
       en: "Tool",
       ru: "Инструмент",

@@ -34,6 +34,7 @@ type Turn = {
   id: string;
   role: "user" | "assistant";
   text: string;
+  reasoning: string;
   tools: string[];
   citations: string[];
   cancelled: boolean;
@@ -125,6 +126,7 @@ function AssistantDesk() {
               id: `${item.role}-${item.content.slice(0, 12)}-${item.content.length}`,
               role: item.role as "user" | "assistant",
               text: item.content,
+              reasoning: "",
               tools: [],
               citations: [],
               cancelled: false,
@@ -193,8 +195,8 @@ function AssistantDesk() {
     setPending(true);
     setTurns((current) => [
       ...current,
-      { id: userId, role: "user", text: body, tools: [], citations: [], cancelled: false },
-      { id: assistantId, role: "assistant", text: "", tools: [], citations: [], cancelled: false },
+      { id: userId, role: "user", text: body, reasoning: "", tools: [], citations: [], cancelled: false },
+      { id: assistantId, role: "assistant", text: "", reasoning: "", tools: [], citations: [], cancelled: false },
     ]);
     void streamTurn(
       threadId,
@@ -230,7 +232,9 @@ function AssistantDesk() {
         }
         const detail = reason instanceof ApiError ? reason.detail : String(tr.unavailable);
         setError(detail);
-        setTurns((current) => current.filter((item) => item.id !== assistantId || item.text || item.tools.length > 0));
+        setTurns((current) =>
+          current.filter((item) => item.id !== assistantId || item.text || item.reasoning || item.tools.length > 0),
+        );
       })
       .finally(() => {
         if (ticket !== generation.current) {
@@ -298,11 +302,17 @@ function AssistantDesk() {
                           {tr.citation}: {citation}
                         </p>
                       ))}
+                      {turn.role === "assistant" ? (
+                        <div className="mb-1 max-w-[80%] text-xs leading-relaxed text-muted-foreground">
+                          <p>{tr.reasoning}</p>
+                          {turn.reasoning ? <p className="whitespace-pre-wrap pt-1">{turn.reasoning}</p> : null}
+                        </div>
+                      ) : null}
                       {turn.text ? (
                         <Bubble align={turn.role === "user" ? "end" : "start"} variant={turn.role === "user" ? "default" : "muted"}>
                           <BubbleContent>{turn.text}</BubbleContent>
                         </Bubble>
-                      ) : pending && turn.role === "assistant" && !turn.cancelled ? (
+                      ) : pending && turn.role === "assistant" && !turn.cancelled && !turn.reasoning ? (
                         <Spinner />
                       ) : null}
                       {turn.cancelled ? <p className="text-xs text-muted-foreground">{tr.stopped}</p> : null}
@@ -391,6 +401,9 @@ function applyEvent(
       }
       if (event.event === "delta") {
         return { ...item, text: item.text + event.text };
+      }
+      if (event.event === "reasoning") {
+        return { ...item, reasoning: item.reasoning + event.text };
       }
       if (event.event === "tool") {
         return { ...item, tools: [...item.tools, event.name] };

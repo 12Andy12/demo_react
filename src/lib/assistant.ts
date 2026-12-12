@@ -26,6 +26,7 @@ export type AssistantThread = {
 
 export type AssistantStreamEvent =
   | { event: "delta"; text: string }
+  | { event: "reasoning"; text: string }
   | { event: "citation"; document_id: string; text: string }
   | { event: "tool"; name: string }
   | { event: "done"; thread_id: string }
@@ -123,10 +124,17 @@ export async function streamTurn(
     buffer += decoder.decode(chunk.value, { stream: true });
     const frames = buffer.split("\n\n");
     buffer = frames.pop() ?? "";
-    for (const frame of frames) {
+    const events = frames.flatMap((frame) => {
       const event = parseFrame(frame);
-      if (event) {
-        onEvent(event);
+      return event ? [event] : [];
+    });
+    const burst = events.filter((event) => event.event === "reasoning").length > 1;
+    for (const event of events) {
+      onEvent(event);
+      if (burst && event.event === "reasoning") {
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => resolve());
+        });
       }
     }
   }
@@ -157,6 +165,9 @@ function parseFrame(frame: string): AssistantStreamEvent | null {
   const record = payload as Record<string, unknown>;
   if (name === "delta" && typeof record.text === "string") {
     return { event: "delta", text: record.text };
+  }
+  if (name === "reasoning" && typeof record.text === "string") {
+    return { event: "reasoning", text: record.text };
   }
   if (name === "citation" && typeof record.text === "string") {
     return {
